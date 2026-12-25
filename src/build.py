@@ -7,7 +7,7 @@ def r(a,b):
     s=s.replace(a,b)
 s=re.sub(r'<meta name="claude:search".*?>\n','',s)
 r('<meta name="apple-mobile-web-app-capable" content="yes">','''<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="추가 근무">
+<meta name="apple-mobile-web-app-title" content="근무 달력">
 <meta name="robots" content="noindex">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#15191f">
@@ -29,7 +29,7 @@ const moveURL=()=>{let d={};try{d=JSON.parse(localStorage.getItem('overtime-v2')
   const b=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({segs:d.segs,records:d.records})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return`intent://import?d=${b}#Intent;scheme=overtimealarm;package=io.github.yeomda00.overtime;end`};
 document.addEventListener('click',e=>{if(e.target.id==='move')location.href=moveURL()});
-const appHTML=()=>NATIVE||!READY||!ANDROID||INAPP?'':`<span class="inst"><b>새벽 알람까지 울리는 앱</b><br>${segs.length?'1. 앱을 받아 설치하고<br>2. 여기로 돌아와 기록 옮기기를 눌러주세요.':'받아서 설치한 뒤 앱에서 시작해 주세요.'}<a class="main" href="overtime-alarm.apk" download>알람 앱 받기</a>${segs.length?'<button class="pill" id="move" style="width:100%;margin-top:10px">기록 옮기기</button>':''}</span>`;
+const appHTML=()=>NATIVE||!READY||!ANDROID||INAPP?'':`<span class="inst"><b>새벽 알람까지 울리는 앱</b><br>${segs.length?'1. 앱을 받아 설치하고<br>2. 여기로 돌아와 휴가 옮기기를 눌러주세요.':'받아서 설치한 뒤 앱에서 시작해 주세요.'}<a class="main" href="overtime-alarm.apk" download>알람 앱 받기</a>${segs.length?'<button class="pill" id="move" style="width:100%;margin-top:10px">휴가 옮기기</button>':''}</span>`;
 const installHTML=()=>{if(NATIVE)return'';if(READY&&ANDROID&&!INAPP)return appHTML();if(alone())return'';
   if(INAPP)return`<span class="inst">지금은 다른 앱 안에서 열려 있어서 설치할 수 없어요. ${ANDROID?`Chrome에서 열어주세요.<a class="main" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">Chrome에서 열기</a>`:'Safari에서 이 주소를 열어주세요.'}</span>`;
   const how=!ANDROID?'공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고른 뒤, 새로 생긴 아이콘으로 열어서 시작해 주세요.':/SamsungBrowser/i.test(UA)?'아래쪽 메뉴(≡)에서 <b>현재 페이지 추가</b>, <b>홈 화면</b>을 차례로 눌러주세요.':'메뉴(⋮)에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러주세요.';

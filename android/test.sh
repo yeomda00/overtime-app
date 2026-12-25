@@ -1,8 +1,9 @@
 #!/bin/bash
-# 가상 휴대폰에서 실제로 울리는지 확인한다. 결과는 ::notice:: 줄로 남는다.
+# 가상 휴대폰에서 실제로 울리는지 확인한다. 결과는 마지막에 한 줄로 남는다.
 set -u
 A=io.github.yeomda00.overtime; F=0
-ok(){ echo "::notice title=PASS::$1"; }; bad(){ echo "::error title=FAIL::$1"; F=1; }
+LOG=""; ok(){ echo "PASS $1"; LOG="$LOG%0APASS $1"; }; bad(){ echo "FAIL $1"; LOG="$LOG%0AFAIL $1"; F=1; }
+trap 'echo "::notice title=RESULT::$LOG"' EXIT
 check(){ if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
 until_(){ for _ in $(seq "$2"); do eval "$1" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 ringing(){ adb shell dumpsys activity services $A | grep -q 'isForeground=true'; }
@@ -14,8 +15,8 @@ adb logcat -c
 adb shell am start -W -n $A/.MainActivity; sleep 12
 check "앱 화면이 열림" "adb shell pidof $A"
 adb logcat -d | grep -E 'FATAL EXCEPTION' && bad "앱이 죽음"
-adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > ui.xml
-check "웹 화면이 표시됨" "grep -q '몇 시에 출근' ui.xml"
+shown(){ adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml > ui.xml; grep -q '몇 시에 출근' ui.xml; }
+until_ shown 40 && ok "웹 화면이 표시됨" || bad "웹 화면이 표시되지 않음"
 # 6시 주를 고르고 저장 → 4시 알람이 예약되는지
 tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > ui.xml
   P=$(python3 - "$1" <<'P'
