@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>추가 근무 기록</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="추가 근무">
+<meta name="robots" content="noindex">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#15191f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15191f);--ink:light-dark(#364153,#eef1f5);--sub:light-dark(#647083,#a3adbb);--line:light-dark(#e3e7ec,#333b46);--soft:light-dark(#eaf8f1,#173428);--g:light-dark(#0c9f66,#0f9a64);--gt:light-dark(#087a4d,#4fd6a0);--v:light-dark(#2f6bd0,#3a74d8);--red:light-dark(#c23a3a,#ff8f8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--gt);outline-offset:2px}
+h1:focus{outline:0}
+main{max-width:480px;margin:auto;padding:12px 20px 0;min-height:100%;display:flex;flex-direction:column}
+h1{font-size:clamp(28px,8vw,33px);line-height:1.35;font-weight:700;letter-spacing:-.02em;margin:0}
+h2{font-size:22px;font-weight:700;margin:0}
+.sub{color:var(--sub);margin:8px 0 0}
+.main{display:block;width:100%;min-height:60px;border-radius:18px;background:var(--g);color:#fff;font-size:20px;font-weight:700}
+.main:disabled{opacity:.45;cursor:default}
+.foot{position:sticky;bottom:0;margin-top:auto;padding:16px 0 20px;background:linear-gradient(transparent,var(--bg) 16px);z-index:2}
+.star{width:36px;height:46px;display:block;margin:0 0 14px}
+/* 질문 화면 */
+.top{min-height:44px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:0 -8px 34px}
+.bars{display:flex;gap:6px}.bars i{flex:1;height:8px;border-radius:4px;background:var(--line)}.bars i.on{background:var(--g)}
+.wheel{position:relative;display:grid;grid-template-columns:1fr 1fr;height:216px;margin:36px 0 0;padding:0 24px}
+.wheel::before{content:"";position:absolute;inset:72px 0;border:3px solid var(--g);border-radius:20px;pointer-events:none}
+.col{height:216px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:72px 0;overscroll-behavior:contain;-webkit-mask:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask:linear-gradient(transparent,#000 34%,#000 66%,transparent);border-radius:16px}
+.col::-webkit-scrollbar{display:none}
+.col div{height:72px;scroll-snap-align:center;display:grid;place-items:center;font-size:25px;font-weight:700;color:var(--sub);user-select:none;-webkit-user-select:none}
+.col{cursor:grab}.col.drag{cursor:grabbing}.col span{display:block;will-change:transform}
+.col div[aria-selected=true]{color:var(--ink);font-size:28px}
+.total{text-align:center;font-size:19px;font-weight:600;margin:24px 0 0;color:var(--gt)}
+.opts{display:grid;gap:14px;margin-top:32px}
+.opts button{min-height:88px;border:3px solid var(--line);border-radius:20px;font-size:25px;font-weight:700;padding:10px 24px;display:flex;justify-content:space-between;align-items:center}
+.opts button span{font-size:17px;font-weight:500;color:var(--sub)}
+.opts button[aria-pressed=true]{border-color:var(--g);background:var(--soft)}
+.del{color:var(--red);font-weight:600;margin:18px auto 0;padding:0 20px;display:block}
+/* 첫 화면 */
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:22px}.hd b{font-size:18px;margin-right:auto}
+.pill{border:1.5px solid var(--line);border-radius:22px;padding:0 16px;font-size:16px;font-weight:600}
+.mon{display:flex;align-items:center;justify-content:space-between;margin:34px -8px 8px}
+.mon button{width:48px;height:48px;display:grid;place-items:center}.mon button:disabled{opacity:.25}
+.cal{display:grid;gap:2px;margin:0 -8px}
+.wk{display:grid;grid-template-columns:1.15fr repeat(7,1fr);align-items:center;border-radius:16px;text-align:center}
+.wk.now{background:var(--soft)}
+.wk>b{font-size:15px;color:var(--gt);white-space:nowrap}
+.wh{font-size:14px;color:var(--sub);padding-bottom:4px}
+.d{height:50px;display:grid;place-items:center;font-size:18px}
+.d span{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:2.5px solid transparent}
+.d.plan span{border-color:var(--g);color:var(--gt);font-weight:700}
+.d.rec span{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.d.off span{background:var(--v);border-color:var(--v);color:#fff;font-weight:700;border-radius:11px}
+.d.today{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2.5px;font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--sub);margin:12px 0 0}
+.key i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2.5px solid var(--g);margin-right:6px;vertical-align:-2px}.key .f{background:var(--g)}.key .o{background:var(--v);border-color:var(--v);border-radius:4px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:36px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.sum strong{font-size:22px;color:var(--gt);white-space:nowrap}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;min-height:64px;border-bottom:1px solid var(--line)}
+.row b{font-size:19px;min-width:74px}.row span{font-size:16px}.row em{font-style:normal;font-weight:700}
+.empty{color:var(--sub);padding:18px 0;margin:0}
+.copy{margin:16px 0 0;width:100%}
+.note{font-size:15px;color:var(--sub);margin:18px 0 0}
+#toast{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);width:max-content;max-width:min(440px,calc(100% - 32px));background:#27303d;color:#fff;border-radius:16px;padding:12px 18px;display:flex;gap:16px;align-items:center;z-index:9}
+#toast button{color:#6fe3b3;font-weight:700;white-space:nowrap}
+</style></head><body>
+<main id="app"><p class="sub" id="boot" role="status">기록을 불러오는 중이에요.</p></main>
+<div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
+<script>{
+const $=s=>document.querySelector(s),app=$('#app'),DAY='월화수목금토일';
+/* 날짜는 모두 '1970년부터 며칠째'인 숫자로 계산한다. */
+const num=(y,m,d)=>Date.UTC(y,m,d)/864e5,today=()=>{const t=new Date();return num(t.getFullYear(),t.getMonth(),t.getDate())};
+const parts=n=>{const t=new Date(n*864e5);return{y:t.getUTCFullYear(),m:t.getUTCMonth(),d:t.getUTCDate()}};
+const key=n=>new Date(n*864e5).toISOString().slice(0,10),fromKey=k=>Date.parse(k+'T00:00Z')/864e5;
+const dow=n=>(n+3)%7,monday=n=>n-dow(n);
+const hour=h=>(h<12?'오전 ':'오후 ')+(h%12||12)+'시',span=(s,e)=>(e-s+24)%24;
+const md=n=>{const p=parts(n);return p.m+1+'월 '+p.d+'일'},full=n=>md(n)+' '+DAY[dow(n)]+'요일';
+const ARW=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`,L=ARW('M15 4l-8 8 8 8'),R=ARW('M9 4l8 8-8 8');
+const STAR='<svg class="star" viewBox="0 0 36 46" aria-hidden="true"><defs><linearGradient id="sg" x1="1" x2="0" y2="1"><stop offset=".35" stop-color="#14bd7b"/><stop offset="1" stop-color="#066b45"/></linearGradient></defs><path fill="url(#sg)" d="M18 1c2 0 3 10 6 13s11 2 11 4-8 1-11 4-4 13-6 13-3-10-6-13-11-2-11-4 8-1 11-4 4-13 6-13z"/><ellipse cx="18" cy="43" rx="11" ry="1.6" fill="#8886"/></svg>';
+
+let recs={},segs=[],store,flow=null,ym=null,local=false,ready=false;
+/* segs: 순환 기준 목록 {from:월요일, start:6|8, day:5(토)|6(일)}. 바꿔도 지난 주의 기준은 남는다. */
+const rota=n=>{const w=monday(n);let s=segs[0];for(const x of segs)if(x.from<=w)s=x;
+  const odd=((w-s.from)/7)&1;return{start:odd?14-s.start:s.start,day:odd?11-s.day:s.day}};
+
+const cleanRec=r=>{if(r?.off===true)return{off:true};const s=Number(r?.start),e=Number(r?.end);return[s,e].every(x=>Number.isInteger(x)&&x>=0&&x<24)&&s!==e?{start:s,end:e}:null};
+const cleanSegs=a=>(Array.isArray(a)?a:[]).map(x=>({from:Number(x.from),start:Number(x.start),day:Number(x.day)})).filter(x=>Number.isInteger(x.from)&&[6,8].includes(x.start)&&[5,6].includes(x.day)).sort((a,b)=>a.from-b.from);
+
+let tt;function toast(msg,undo){const t=$('#toast'),b=t.querySelector('button');t.firstChild.textContent=msg;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500)}
+const limit=p=>Promise.race([p,new Promise((_,no)=>setTimeout(no,15000))]);
+async function save(path,val){try{await limit(store(path,val));return true}catch{toast('저장하지 못했어요. 인터넷을 확인하고 다시 눌러주세요.');return false}}
+
+/* ---------- 질문 화면 ---------- */
+function openPick(n){flow={type:'pick',n};draw()}
+async function erase(n,btn){const k=key(n),old=recs[k];btn.disabled=true;if(await save('records/'+k,null)){flow=null;draw();toast('표시를 지웠어요.',()=>save('records/'+k,old))}else btn.disabled=false}
+function drawPick(){
+  const n=flow.n,rec=recs[key(n)],r=rota(n),future=n>today(),work=rec&&!rec.off;
+  app.innerHTML=`<div class="top"><button id="back" aria-label="뒤로">${L}</button></div>${STAR}<h1 tabindex="-1">${md(n)}<br>${DAY[dow(n)]}요일</h1><p class="sub">${dow(n)===r.day?`${hour(r.start)} 출근하는 주말이에요.`:`${hour(r.start)} 출근 주예요.`}</p><div class="opts">${future?'':`<button id="work" aria-pressed="${!!work}">근무<span>${work?`${hour(rec.start)} ~ ${hour(rec.end)}`:'시간 고르기'}</span></button>`}<button id="off" aria-pressed="${!!rec?.off}">휴가<span>${rec?.off?'표시함':'바로 표시'}</span></button></div>${future?'<p class="sub">근무 시간은 그날이 되면 기록할 수 있어요.</p>':''}${rec?'<button class="del" id="del">표시 지우기</button>':''}`;
+  const home=()=>{flow=null;draw()};
+  $('#back').onclick=home;if($('#work'))$('#work').onclick=()=>openRec(n,true);
+  if($('#del'))$('#del').onclick=e=>erase(n,e.currentTarget);
+  $('#off').onclick=async e=>{if(rec?.off)return home();const b=e.currentTarget,k=key(n);b.disabled=true;
+    if(await save('records/'+k,{off:true})){const p=parts(n);ym=[p.y,p.m];home();toast(full(n)+'을 휴가로 표시했어요.',()=>save('records/'+k,work?rec:null))}else b.disabled=false};
+  scrollTo(0,0);$('h1').focus({preventScroll:true});
+}
+function openRec(n,pick){
+  const cur=recs[key(n)],old=cur?.off?null:cur,last=recs[Object.keys(recs).filter(k=>!recs[k].off).sort().pop()],start=old?old.start:rota(n).start;
+  flow={type:'rec',step:0,n,start,end:old?old.end:null,len:last?span(last.start,last.end):9,edit:!!old,pick:!!pick};draw();
+}
+function openSet(){const r=segs.length?rota(today()):{};flow={type:'set',step:0,start:r.start||0,day:r.day||0};draw()}
+function wheelHTML(h){const c=(id,label,a)=>`<div class="col" id="${id}" role="listbox" aria-label="${label}" tabindex="0">${a.map(x=>`<div role="option"><span>${x}</span></div>`).join('')}</div>`;
+  return`<div class="wheel">${c('ap','오전 오후',['오전','오후'])}${c('hr','시',[...Array(12)].map((_,i)=>i+1+'시'))}</div>`}
+function wheel(h,change){
+  const cols=[$('#ap'),$('#hr')],at=c=>Math.max(0,Math.min(c.children.length-1,Math.round(c.scrollTop/72)));
+  const val=()=>at(cols[0])*12+(at(cols[1])+1)%12;
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* 가운데에서 멀어질수록 뒤로 눕혀 원통이 도는 것처럼 보이게 한다. 칸이 바뀔 때마다 짧게 진동(지원 기기만). */
+  const mark=()=>{cols.forEach(c=>{const i=at(c);if(c.sel!==i){if(c.sel!==undefined&&!calm&&navigator.userActivation?.hasBeenActive)try{navigator.vibrate?.(6)}catch{}c.sel=i;[...c.children].forEach((e,j)=>e.setAttribute('aria-selected',i===j))}
+    if(!calm)[...c.children].forEach((e,j)=>{const o=Math.max(-1.6,Math.min(1.6,j-c.scrollTop/72));e.firstChild.style.transform=`perspective(320px) translateY(${-o*7}px) rotateX(${-o*48}deg)`})});change(val())};
+  cols.forEach((c,k)=>{c.scrollTop=72*(k?(h+11)%12:h<12?0:1);c.onscroll=mark;
+    const go=i=>c.scrollTo({top:72*i,behavior:calm?'auto':'smooth'});
+    let raf=0,drag=null,moved=false;
+    const stop=()=>{cancelAnimationFrame(raf);raf=0;c.style.scrollSnapType=''};
+    /* 마우스로 끌기. 손가락은 휴대폰의 기본 스크롤이 관성까지 처리한다. */
+    c.onpointerdown=e=>{stop();moved=false;if(e.pointerType!=='mouse'||e.button)return;drag={y:e.clientY,top:c.scrollTop,pts:[[e.timeStamp,e.clientY]]}};
+    c.onpointermove=e=>{if(!drag)return;if(!(e.buttons&1)){drop(e);return}
+      if(!moved){if(Math.abs(e.clientY-drag.y)<5)return;moved=true;c.setPointerCapture(e.pointerId);c.style.scrollSnapType='none';c.classList.add('drag')}
+      c.scrollTop=drag.top-(e.clientY-drag.y);drag.pts.push([e.timeStamp,e.clientY]);if(drag.pts.length>6)drag.pts.shift()};
+    const drop=e=>{const g=drag;drag=null;c.classList.remove('drag');if(!g||!moved)return;
+      const[t0,y0]=g.pts[0],dt=e.timeStamp-t0,idle=e.timeStamp-g.pts[g.pts.length-1][0]>80,v=dt>0&&!idle?(y0-e.clientY)/dt:0;
+      const from=c.scrollTop,to=72*Math.max(0,Math.min(c.children.length-1,Math.round((from+v*260)/72))),ms=calm?0:Math.min(1100,220+Math.abs(to-from)*1.8);let t;
+      const roll=now=>{t??=now;const k=ms?Math.min(1,(now-t)/ms):1;c.scrollTop=from+(to-from)*(1-(1-k)**3);if(k<1)raf=requestAnimationFrame(roll);else stop()};raf=requestAnimationFrame(roll)};
+    c.onpointerup=c.onpointercancel=drop;c.addEventListener('wheel',stop,{passive:true});
+    c.onclick=e=>{if(moved){moved=false;return}const i=[...c.children].indexOf(e.target.closest('[role=option]'));if(i>=0)go(i)};
+    c.onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();stop();c.scrollTo({top:72*Math.max(0,Math.min(c.children.length-1,at(c)+d))})}}});
+  mark();
+}
+function drawFlow(){
+  const f=flow,set=f.type==='set',mon=monday(today());let h,sub='',body,next=f.step?'저장하기':'다음';
+  if(set&&!f.step){h='이번 주는<br>몇 시에 출근하세요?';sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`+(segs.length||matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':'<br><b>먼저 이 페이지를 홈 화면에 추가하고, 거기서 열어 시작해 주세요.</b>');
+    body=[6,8].map(x=>`<button data-v="${x}" aria-pressed="${f.start===x}">${hour(x)}</button>`).join('')}
+  else if(set){h='이번 주말은<br>언제 출근하세요?';sub='다음 주부터는 자동으로 번갈아 표시돼요.';
+    body=[5,6].map(x=>`<button data-v="${x}" aria-pressed="${f.day===x}">${DAY[x]}요일<span>${md(mon+x)}</span></button>`).join('')}
+  else{h=f.step?'몇 시에<br>퇴근하셨어요?':'몇 시에<br>출근하셨어요?';sub=full(f.n)}
+  app.innerHTML=`<div class="top">${set&&!f.step&&!segs.length?'<span></span>':`<button id="back" aria-label="뒤로">${L}</button>`}<div class="bars" role="img" aria-label="2단계 중 ${f.step+1}단계"><i class="on"></i><i class="${f.step?'on':''}"></i></div></div>${STAR}<h1 tabindex="-1">${h}</h1><p class="sub">${sub}</p>${body?`<div class="opts">${body}</div>`:wheelHTML()+'<p class="total" id="total" aria-live="polite"></p>'}${f.edit&&!f.step&&!f.pick?'<button class="del" id="del">이 기록 지우기</button>':''}<div class="foot"><button class="main" id="next">${next}</button></div>`;
+  const nx=$('#next'),field=set?(f.step?'day':'start'):f.step?'end':'start';
+  if($('#back'))$('#back').onclick=()=>{if(f.step){f.step=0;draw()}else if(f.pick)openPick(f.n);else{flow=null;draw()}};
+  if(set){nx.disabled=!f[field];app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{f[field]=+b.dataset.v;nx.disabled=false;app.querySelectorAll('.opts button').forEach(x=>x.setAttribute('aria-pressed',x===b))})}
+  else{if(f.step&&f.end===null)f.end=(f.start+f.len)%24;
+    wheel(f[field],v=>{f[field]=v;if(f.step){const s=span(f.start,v);nx.disabled=!s;const t=s?`${v<f.start?'다음 날 퇴근, ':''}총 ${s}시간`:'출근 시간과 같아요.';if($('#total').textContent!==t)$('#total').textContent=t}})}
+  if($('#del'))$('#del').onclick=e=>erase(f.n,e.currentTarget);
+  nx.onclick=async()=>{if(!f.step){f.step=1;draw();return}
+    nx.disabled=true;nx.textContent='저장하는 중';
+    const ok=set?await save('settings/rotation',{segs:[...segs.filter(s=>s.from<mon),{from:mon,start:f.start,day:f.day}]}):await save('records/'+key(f.n),{start:f.start,end:f.end});
+    if(ok){if(!set){const p=parts(f.n);ym=[p.y,p.m]}flow=null;draw();toast(set?'근무 순서를 저장했어요.':full(f.n)+' 근무를 기록했어요.')}else{nx.disabled=false;nx.textContent=next}};
+  scrollTo(0,0);$('h1').focus({preventScroll:true});
+}
+
+/* ---------- 첫 화면 ---------- */
+function drawHome(){
+  const t=today(),p=parts(t),[y,m]=ym||[p.y,p.m],now=rota(t),nw=rota(t+7),first=num(y,m,1),last=num(y,m+1,0);
+  let cal=`<div class="wk wh"><span>출근</span>${[...DAY].map(d=>`<span>${d}</span>`).join('')}</div>`;
+  for(let w=monday(first);w<=last;w+=7){const r=rota(w);cal+=`<div class="wk${w===monday(t)?' now':''}"><b>${r.start}시</b>`;
+    for(let n=w;n<w+7;n++){if(n<first||n>last){cal+='<span></span>';continue}
+      const rec=recs[key(n)],plan=dow(n)===r.day,off=rec?.off;
+      cal+=`<button class="d${off?' off':rec?' rec':plan?' plan':''}${n===t?' today':''}" data-n="${n}" aria-label="${full(n)}${off?', 휴가':rec?', 기록함':plan?', 출근하는 주말':''}${n===t?', 오늘':''}"><span>${parts(n).d}</span></button>`}
+    cal+='</div>'}
+  const all=Object.keys(recs).map(fromKey).filter(n=>n>=first&&n<=last).sort((a,b)=>b-a),list=all.filter(n=>!recs[key(n)].off),offs=all.length-list.length,isOff=(n,x)=>recs[key(monday(n)+x.day)]?.off,tot=list.reduce((s,n)=>s+span(recs[key(n)].start,recs[key(n)].end),0);
+  const cur=y===p.y&&m===p.m;
+  app.innerHTML=`<header class="hd"><b>추가 근무 기록</b><button class="pill" id="set">근무 순서</button></header>
+${STAR}<h1>이번 주는 ${hour(now.start)},<br>${DAY[now.day]}요일${isOff(t,now)?'은 휴가예요':'에 출근해요'}.</h1><p class="sub">다음 주는 ${hour(nw.start)}, ${DAY[nw.day]}요일${isOff(t+7,nw)?'은 휴가예':'이에'}요.</p>
+<div class="mon"><button id="prev" aria-label="이전 달">${L}</button><h2>${y===p.y?'':y+'년 '}${m+1}월</h2><button id="nxt" aria-label="다음 달">${R}</button></div>
+<div class="cal">${cal}</div>
+<p class="key"><span><i class="f"></i>기록한 날</span><span><i></i>출근하는 주말</span><span><i class="o"></i>휴가</span></p>
+<div class="sum"><h2>${m+1}월 추가 근무</h2><strong>${list.length}일, ${tot}시간</strong></div>
+${all.map(n=>{const r=recs[key(n)];if(r.off)return`<button class="row" data-n="${n}"><b>${parts(n).d}일 ${DAY[dow(n)]}</b><span></span><em style="color:light-dark(#2459b3,#8fb6ff)">휴가</em></button>`;return`<button class="row" data-n="${n}"><b>${parts(n).d}일 ${DAY[dow(n)]}</b><span>${hour(r.start)} ~ ${r.end<r.start?'다음 날 ':''}${hour(r.end)}</span><em>${span(r.start,r.end)}시간</em></button>`}).join('')||'<p class="empty">아직 기록이 없어요. 달력에서 날짜를 눌러주세요.</p>'}
+${offs?`<p class="note">휴가 ${offs}일은 근무 일수에 넣지 않았어요.</p>`:''}${all.length?`<button class="pill copy" id="copy">${m+1}월 기록 복사하기</button>`:''}
+${local?'<p class="note">기록은 이 기기의 이 브라우저에만 저장돼요.</p>':''}
+<div class="foot"><button class="main" id="add">${recs[key(t)]?.off?'오늘 휴가 고치기':recs[key(t)]?'오늘 기록 고치기':'오늘 근무 기록하기'}</button></div>`;
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const n=+b.dataset.n,x=recs[key(n)];b.className==='row'&&!x.off?openRec(n):openPick(n)});
+  const go=d=>{const q=parts(num(y,m+d,1));ym=[q.y,q.m];const s=scrollY;drawHome();scrollTo(0,s);$(d<0?'#prev':'#nxt').focus({preventScroll:true})};
+  $('#prev').onclick=()=>go(-1);$('#nxt').onclick=()=>go(1);$('#set').onclick=openSet;$('#add').onclick=()=>recs[key(today())]?.off?openPick(today()):openRec(today());
+  if($('#copy'))$('#copy').onclick=async()=>{const txt=`${y}년 ${m+1}월 추가 근무\n`+[...all].reverse().map(n=>{const r=recs[key(n)];if(r.off)return`${parts(n).d}일(${DAY[dow(n)]}) 휴가`;return`${parts(n).d}일(${DAY[dow(n)]}) ${hour(r.start)} ~ ${r.end<r.start?'다음 날 ':''}${hour(r.end)}, ${span(r.start,r.end)}시간`}).join('\n')+`\n합계 근무 ${list.length}일, ${tot}시간${offs?`, 휴가 ${offs}일`:''}`;
+    try{await navigator.clipboard.writeText(txt);toast('복사했어요. 문자나 카톡에 붙여넣으세요.')}catch{toast('복사하지 못했어요.')}};
+}
+function draw(){if(!ready)return;if(!segs.length&&flow?.type!=='set')return openSet();flow?flow.type==='pick'?drawPick():drawFlow():drawHome()}
+/* 데이터가 바뀌면: 질문에 답하는 중에는 화면을 건드리지 않는다. */
+function changed(){if(!flow){const s=scrollY;draw();scrollTo(0,s)}}
+
+/* ---------- 저장소 ---------- */
+function useLocal(){
+  local=true;let d={};try{d=JSON.parse(localStorage.getItem('overtime-v1'))||{}}catch{}
+  d.records??={};const load=()=>{recs={};for(const k in d.records){const r=cleanRec(d.records[k]);if(r&&/^\d{4}-\d\d-\d\d$/.test(k))recs[k]=r}segs=cleanSegs(d.segs)};
+  store=async(path,v)=>{const[c,k]=path.split('/'),n=structuredClone(d);if(c==='settings')n.segs=v.segs;else if(v)n.records[k]=v;else delete n.records[k];
+    localStorage.setItem('overtime-v1',JSON.stringify(n));d=n;load();changed()};
+  load();ready=true;draw();
+}
+function useDb(db){
+  let a=false,b=false;const msg=t=>{if($('#boot'))$('#boot').textContent=t;else toast(t)};
+  const timer=setTimeout(()=>msg('인터넷 연결이 느려요. 연결되면 기록이 나타나요.'),10000);
+  const ok=()=>{if(!a||!b)return;clearTimeout(timer);if(!ready){ready=true;draw()}else changed()};
+  const bad=()=>{clearTimeout(timer);msg('기록을 불러오지 못했어요. 앱을 닫았다가 다시 열어주세요.')};
+  store=(path,v)=>v?db.doc(path).set(v):db.doc(path).delete();
+  db.collection('records').onSnapshot(s=>{recs={};for(const x of s.docs){const r=cleanRec(x.data());if(r&&/^\d{4}-\d\d-\d\d$/.test(x.id))recs[x.id]=r}if(!s.metadata.fromCache)a=true;ok()},bad);
+  db.doc('settings/rotation').onSnapshot(s=>{if(s.exists)segs=cleanSegs(s.data().segs);if(!s.metadata.fromCache)b=true;ok()},bad);
+}
+async function start(d){
+  if(d?.flow)flow=d.flow;if(d?.ym)ym=d.ym;
+  if(!window.claude?.use)return useLocal();
+  let db=null;try{db=await claude.use('db')}catch{}
+  db?useDb(db):useLocal();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)changed()});
+window.claude?.hot?.snapshot?.(()=>({flow,ym}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+navigator.storage?.persist?.().catch(()=>{});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}</script></body></html>
