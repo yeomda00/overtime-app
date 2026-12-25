@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>추가 근무 기록</title>
-<meta name="claude:search" content="추가 근무 기록: 주말 등 추가로 일한 날의 출근·퇴근 시간을 남기는 휴대폰용 앱. 오전 6시 주와 8시 주, 토요일과 일요일 근무가 매주 번갈아 자동으로 달력에 표시된다. 날짜를 눌러 근무 시간을 휠로 고르거나 휴가로 표시하면 월별 일수와 시간이 합산된다. 흰 바탕에 초록색. Overtime log, shift calendar, 출퇴근 기록부.">
+<meta name="claude:search" content="추가 근무 기록: 주말 등 추가로 일한 날의 출근·퇴근 시간과 휴가를 남기는 휴대폰용 앱. 평일 6시 주는 토요일, 평일 8시 주는 일요일 출근으로 매주 번갈아 달력에 표시되고 한국 공휴일도 보인다. 날짜를 눌러 근무 시간을 휠로 고르거나 휴가로 표시하면 월별 일수와 시간이 합산된다. 흰 바탕에 초록색. Overtime log, shift calendar, 출퇴근 기록부.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
@@ -57,6 +57,8 @@ h2{font-size:22px;font-weight:700;margin:0}
 .d.today{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2.5px;font-weight:700}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--sub);margin:12px 0 0}
 .key i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2.5px solid var(--g);margin-right:6px;vertical-align:-2px}.key .f{background:var(--g)}.key .o{background:var(--v);border-color:var(--v);border-radius:4px}
+.d.hol{color:var(--red);position:relative}.d.hol:not(.rec,.off) span{color:var(--red);font-weight:700}.d.hol::after{content:"";position:absolute;top:4px;right:calc(50% - 21px);width:9px;height:9px;border-radius:50%;background:var(--red);border:1.5px solid var(--bg)}
+.hols{display:flex;flex-wrap:wrap;gap:2px 16px;margin:10px 0 0;font-size:16px;color:var(--sub)}.hols b{color:var(--red)}.hols:empty{display:none}
 .sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:36px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
 .sum strong{font-size:22px;color:var(--gt);white-space:nowrap}
 .row{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;min-height:64px;border-bottom:1px solid var(--line)}
@@ -82,12 +84,18 @@ const ARW=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke
 const STAR='<svg class="star" viewBox="0 0 36 46" aria-hidden="true"><defs><linearGradient id="sg" x1="1" x2="0" y2="1"><stop offset=".35" stop-color="#14bd7b"/><stop offset="1" stop-color="#066b45"/></linearGradient></defs><path fill="url(#sg)" d="M18 1c2 0 3 10 6 13s11 2 11 4-8 1-11 4-4 13-6 13-3-10-6-13-11-2-11-4 8-1 11-4 4-13 6-13z"/><ellipse cx="18" cy="43" rx="11" ry="1.6" fill="#8886"/></svg>';
 
 let recs={},segs=[],store,flow=null,ym=null,local=false,ready=false;
-/* segs: 순환 기준 목록 {from:월요일, start:6|8, day:5(토)|6(일)}. 바꿔도 지난 주의 기준은 남는다. */
-const rota=n=>{const w=monday(n);let s=segs[0];for(const x of segs)if(x.from<=w)s=x;
-  const odd=((w-s.from)/7)&1;return{start:odd?14-s.start:s.start,day:odd?11-s.day:s.day}};
+/* 평일 6시 주는 토요일, 평일 8시 주는 일요일에 출근한다. 주말 출근은 늘 6시. 매주 번갈아 바뀐다.
+   segs: 기준 목록 {from:월요일, start:6|8}. 바꿔도 지난 주의 기준은 남는다. */
+const WEEKEND=6,rota=n=>{const w=monday(n);let s=segs[0];for(const x of segs)if(x.from<=w)s=x;
+  const start=((w-s.from)/7)&1?14-s.start:s.start;return{start,day:start===6?5:6}};
+/* 공휴일: 우주항공청 월력요항(@hyunbinseo/holidays-kr 5.2027.3). 새해 것이 발표되면 한 줄씩 더한다. */
+const HOL={
+2025:{"01-01":"새해 첫날","01-27":"임시공휴일","01-28":"설날 전날","01-29":"설날","01-30":"설날 다음 날","03-01":"삼일절","03-03":"대체공휴일(삼일절)","05-05":"어린이날, 부처님오신날","05-06":"대체공휴일(부처님오신날)","06-03":"임시공휴일(대통령선거)","06-06":"현충일","08-15":"광복절","10-03":"개천절","10-05":"추석 전날","10-06":"추석","10-07":"추석 다음 날","10-08":"대체공휴일(추석)","10-09":"한글날","12-25":"성탄절"},
+2026:{"01-01":"새해 첫날","02-16":"설날 전날","02-17":"설날","02-18":"설날 다음 날","03-01":"삼일절","03-02":"대체공휴일(삼일절)","05-01":"노동절","05-05":"어린이날","05-24":"부처님오신날","05-25":"대체공휴일(부처님오신날)","06-03":"전국동시지방선거","06-06":"현충일","07-17":"제헌절","08-15":"광복절","08-17":"대체공휴일(광복절)","09-24":"추석 전날","09-25":"추석","09-26":"추석 다음 날","10-03":"개천절","10-05":"대체공휴일(개천절)","10-09":"한글날","12-25":"성탄절"},
+2027:{"01-01":"새해 첫날","02-06":"설날 전날","02-07":"설날","02-08":"설날 다음 날","02-09":"대체공휴일(설날)","03-01":"삼일절","05-01":"노동절","05-03":"대체공휴일(노동절)","05-05":"어린이날","05-13":"부처님오신날","06-06":"현충일","07-17":"제헌절","07-19":"대체공휴일(제헌절)","08-15":"광복절","08-16":"대체공휴일(광복절)","09-14":"추석 전날","09-15":"추석","09-16":"추석 다음 날","10-03":"개천절","10-04":"대체공휴일(개천절)","10-09":"한글날","10-11":"대체공휴일(한글날)","12-25":"성탄절","12-27":"대체공휴일(성탄절)"}},hol=n=>HOL[parts(n).y]?.[key(n).slice(5)];
 
 const cleanRec=r=>{if(r?.off===true)return{off:true};const s=Number(r?.start),e=Number(r?.end);return[s,e].every(x=>Number.isInteger(x)&&x>=0&&x<24)&&s!==e?{start:s,end:e}:null};
-const cleanSegs=a=>(Array.isArray(a)?a:[]).map(x=>({from:Number(x.from),start:Number(x.start),day:Number(x.day)})).filter(x=>Number.isInteger(x.from)&&[6,8].includes(x.start)&&[5,6].includes(x.day)).sort((a,b)=>a.from-b.from);
+const cleanSegs=a=>(Array.isArray(a)?a:[]).map(x=>({from:Number(x.from),start:Number(x.start)})).filter(x=>Number.isInteger(x.from)&&[6,8].includes(x.start)).sort((a,b)=>a.from-b.from);
 
 let tt;function toast(msg,undo){const t=$('#toast'),b=t.querySelector('button');t.firstChild.textContent=msg;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500)}
 const limit=p=>Promise.race([p,new Promise((_,no)=>setTimeout(no,15000))]);
@@ -98,7 +106,7 @@ function openPick(n){flow={type:'pick',n};draw()}
 async function erase(n,btn){const k=key(n),old=recs[k];btn.disabled=true;if(await save('records/'+k,null)){flow=null;draw();toast('표시를 지웠어요.',()=>save('records/'+k,old))}else btn.disabled=false}
 function drawPick(){
   const n=flow.n,rec=recs[key(n)],r=rota(n),future=n>today(),work=rec&&!rec.off;
-  app.innerHTML=`<div class="top"><button id="back" aria-label="뒤로">${L}</button></div>${STAR}<h1 tabindex="-1">${md(n)}<br>${DAY[dow(n)]}요일</h1><p class="sub">${dow(n)===r.day?`${hour(r.start)} 출근하는 주말이에요.`:`${hour(r.start)} 출근 주예요.`}</p><div class="opts">${future?'':`<button id="work" aria-pressed="${!!work}">근무<span>${work?`${hour(rec.start)} ~ ${hour(rec.end)}`:'시간 고르기'}</span></button>`}<button id="off" aria-pressed="${!!rec?.off}">휴가<span>${rec?.off?'표시함':'바로 표시'}</span></button></div>${future?'<p class="sub">근무 시간은 그날이 되면 기록할 수 있어요.</p>':''}${rec?'<button class="del" id="del">표시 지우기</button>':''}`;
+  app.innerHTML=`<div class="top"><button id="back" aria-label="뒤로">${L}</button></div>${STAR}<h1 tabindex="-1">${md(n)}<br>${DAY[dow(n)]}요일</h1><p class="sub">${hol(n)?`${hol(n)}<br>`:''}${dow(n)===r.day?`${hour(WEEKEND)} 출근하는 주말이에요.`:dow(n)>4?'출근하지 않는 주말이에요.':`평일 ${hour(r.start)} 출근 주예요.`}</p><div class="opts">${future?'':`<button id="work" aria-pressed="${!!work}">근무<span>${work?`${hour(rec.start)} ~ ${hour(rec.end)}`:'시간 고르기'}</span></button>`}<button id="off" aria-pressed="${!!rec?.off}">휴가<span>${rec?.off?'표시함':'바로 표시'}</span></button></div>${future?'<p class="sub">근무 시간은 그날이 되면 기록할 수 있어요.</p>':''}${rec?'<button class="del" id="del">표시 지우기</button>':''}`;
   const home=()=>{flow=null;draw()};
   $('#back').onclick=home;if($('#work'))$('#work').onclick=()=>openRec(n,true);
   if($('#del'))$('#del').onclick=e=>erase(n,e.currentTarget);
@@ -107,10 +115,10 @@ function drawPick(){
   scrollTo(0,0);$('h1').focus({preventScroll:true});
 }
 function openRec(n,pick){
-  const cur=recs[key(n)],old=cur?.off?null:cur,last=recs[Object.keys(recs).filter(k=>!recs[k].off).sort().pop()],start=old?old.start:rota(n).start;
+  const cur=recs[key(n)],old=cur?.off?null:cur,last=recs[Object.keys(recs).filter(k=>!recs[k].off).sort().pop()],start=old?old.start:dow(n)>4?WEEKEND:rota(n).start;
   flow={type:'rec',step:0,n,start,end:old?old.end:null,len:last?span(last.start,last.end):9,edit:!!old,pick:!!pick};draw();
 }
-function openSet(){const r=segs.length?rota(today()):{};flow={type:'set',step:0,start:r.start||0,day:r.day||0};draw()}
+function openSet(){const r=segs.length?rota(today()):{};flow={type:'set',step:0,start:r.start||0};draw()}
 function wheelHTML(h){const c=(id,label,a)=>`<div class="col" id="${id}" role="listbox" aria-label="${label}" tabindex="0">${a.map(x=>`<div role="option"><span>${x}</span></div>`).join('')}</div>`;
   return`<div class="wheel">${c('ap','오전 오후',['오전','오후'])}${c('hr','시',[...Array(12)].map((_,i)=>i+1+'시'))}</div>`}
 function wheel(h,change){
@@ -139,22 +147,20 @@ function wheel(h,change){
   mark();
 }
 function drawFlow(){
-  const f=flow,set=f.type==='set',mon=monday(today());let h,sub='',body,next=f.step?'저장하기':'다음';
-  if(set&&!f.step){h='이번 주는<br>몇 시에 출근하세요?';sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`;
-    body=[6,8].map(x=>`<button data-v="${x}" aria-pressed="${f.start===x}">${hour(x)}</button>`).join('')}
-  else if(set){h='이번 주말은<br>언제 출근하세요?';sub='다음 주부터는 자동으로 번갈아 표시돼요.';
-    body=[5,6].map(x=>`<button data-v="${x}" aria-pressed="${f.day===x}">${DAY[x]}요일<span>${md(mon+x)}</span></button>`).join('')}
+  const f=flow,set=f.type==='set',mon=monday(today());let h,sub='',body,next=f.step||set?'저장하기':'다음';
+  if(set){h='이번 주 평일은<br>몇 시에 출근하세요?';sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`;
+    body=[6,8].map(x=>`<button data-v="${x}" aria-pressed="${f.start===x}">${hour(x)}<span>${x===6?'토':'일'}요일 6시 출근</span></button>`).join('')}
   else{h=f.step?'몇 시에<br>퇴근하셨어요?':'몇 시에<br>출근하셨어요?';sub=full(f.n)}
-  app.innerHTML=`<div class="top">${set&&!f.step&&!segs.length?'<span></span>':`<button id="back" aria-label="뒤로">${L}</button>`}<div class="bars" role="img" aria-label="2단계 중 ${f.step+1}단계"><i class="on"></i><i class="${f.step?'on':''}"></i></div></div>${STAR}<h1 tabindex="-1">${h}</h1><p class="sub">${sub}</p>${body?`<div class="opts">${body}</div>`:wheelHTML()+'<p class="total" id="total" aria-live="polite"></p>'}${f.edit&&!f.step&&!f.pick?'<button class="del" id="del">이 기록 지우기</button>':''}<div class="foot"><button class="main" id="next">${next}</button></div>`;
-  const nx=$('#next'),field=set?(f.step?'day':'start'):f.step?'end':'start';
+  app.innerHTML=`<div class="top">${set&&!f.step&&!segs.length?'<span></span>':`<button id="back" aria-label="뒤로">${L}</button>`}${set?'':`<div class="bars" role="img" aria-label="2단계 중 ${f.step+1}단계"><i class="on"></i><i class="${f.step?'on':''}"></i></div>`}</div>${STAR}<h1 tabindex="-1">${h}</h1><p class="sub">${sub}</p>${body?`<div class="opts">${body}</div>`:wheelHTML()+'<p class="total" id="total" aria-live="polite"></p>'}${f.edit&&!f.step&&!f.pick?'<button class="del" id="del">이 기록 지우기</button>':''}<div class="foot"><button class="main" id="next">${next}</button></div>`;
+  const nx=$('#next'),field=set?'start':f.step?'end':'start';
   if($('#back'))$('#back').onclick=()=>{if(f.step){f.step=0;draw()}else if(f.pick)openPick(f.n);else{flow=null;draw()}};
   if(set){nx.disabled=!f[field];app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{f[field]=+b.dataset.v;nx.disabled=false;app.querySelectorAll('.opts button').forEach(x=>x.setAttribute('aria-pressed',x===b))})}
   else{if(f.step&&f.end===null)f.end=(f.start+f.len)%24;
     wheel(f[field],v=>{f[field]=v;if(f.step){const s=span(f.start,v);nx.disabled=!s;const t=s?`${v<f.start?'다음 날 퇴근, ':''}총 ${s}시간`:'출근 시간과 같아요.';if($('#total').textContent!==t)$('#total').textContent=t}})}
   if($('#del'))$('#del').onclick=e=>erase(f.n,e.currentTarget);
-  nx.onclick=async()=>{if(!f.step){f.step=1;draw();return}
+  nx.onclick=async()=>{if(!set&&!f.step){f.step=1;draw();return}
     nx.disabled=true;nx.textContent='저장하는 중';
-    const ok=set?await save('settings/rotation',{segs:[...segs.filter(s=>s.from<mon),{from:mon,start:f.start,day:f.day}]}):await save('records/'+key(f.n),{start:f.start,end:f.end});
+    const ok=set?await save('settings/rotation',{segs:[...segs.filter(s=>s.from<mon),{from:mon,start:f.start}]}):await save('records/'+key(f.n),{start:f.start,end:f.end});
     if(ok){if(!set){const p=parts(f.n);ym=[p.y,p.m]}flow=null;draw();toast(set?'근무 순서를 저장했어요.':full(f.n)+' 근무를 기록했어요.')}else{nx.disabled=false;nx.textContent=next}};
   scrollTo(0,0);$('h1').focus({preventScroll:true});
 }
@@ -162,19 +168,20 @@ function drawFlow(){
 /* ---------- 첫 화면 ---------- */
 function drawHome(){
   const t=today(),p=parts(t),[y,m]=ym||[p.y,p.m],now=rota(t),nw=rota(t+7),first=num(y,m,1),last=num(y,m+1,0);
-  let cal=`<div class="wk wh"><span>출근</span>${[...DAY].map(d=>`<span>${d}</span>`).join('')}</div>`;
+  let cal=`<div class="wk wh"><span>평일</span>${[...DAY].map(d=>`<span>${d}</span>`).join('')}</div>`;
   for(let w=monday(first);w<=last;w+=7){const r=rota(w);cal+=`<div class="wk${w===monday(t)?' now':''}"><b>${r.start}시</b>`;
     for(let n=w;n<w+7;n++){if(n<first||n>last){cal+='<span></span>';continue}
-      const rec=recs[key(n)],plan=dow(n)===r.day,off=rec?.off;
-      cal+=`<button class="d${off?' off':rec?' rec':plan?' plan':''}${n===t?' today':''}" data-n="${n}" aria-label="${full(n)}${off?', 휴가':rec?', 기록함':plan?', 출근하는 주말':''}${n===t?', 오늘':''}"><span>${parts(n).d}</span></button>`}
+      const rec=recs[key(n)],plan=dow(n)===r.day,off=rec?.off,hd=hol(n);
+      cal+=`<button class="d${off?' off':rec?' rec':plan?' plan':''}${hd?' hol':''}${n===t?' today':''}" data-n="${n}" aria-label="${full(n)}${hd?', '+hd:''}${off?', 휴가':rec?', 기록함':plan?', 출근하는 주말':''}${n===t?', 오늘':''}"><span>${parts(n).d}</span></button>`}
     cal+='</div>'}
   const all=Object.keys(recs).map(fromKey).filter(n=>n>=first&&n<=last).sort((a,b)=>b-a),list=all.filter(n=>!recs[key(n)].off),offs=all.length-list.length,isOff=(n,x)=>recs[key(monday(n)+x.day)]?.off,tot=list.reduce((s,n)=>s+span(recs[key(n)].start,recs[key(n)].end),0);
   const cur=y===p.y&&m===p.m;
   app.innerHTML=`<header class="hd"><b>추가 근무 기록</b><button class="pill" id="set">근무 순서</button><claude-share></claude-share></header>
-${STAR}<h1>이번 주는 ${hour(now.start)},<br>${DAY[now.day]}요일${isOff(t,now)?'은 휴가예요':'에 출근해요'}.</h1><p class="sub">다음 주는 ${hour(nw.start)}, ${DAY[nw.day]}요일${isOff(t+7,nw)?'은 휴가예':'이에'}요.</p>
+${STAR}<h1>이번 주는 평일 ${now.start}시,<br>${DAY[now.day]}요일${isOff(t,now)?'은 휴가예요':` ${WEEKEND}시 출근이에요`}.</h1><p class="sub">다음 주는 평일 ${nw.start}시, ${DAY[nw.day]}요일${isOff(t+7,nw)?'은 휴가예요':` ${WEEKEND}시 출근이에요`}.</p>
 <div class="mon"><button id="prev" aria-label="이전 달">${L}</button><h2>${y===p.y?'':y+'년 '}${m+1}월</h2><button id="nxt" aria-label="다음 달">${R}</button></div>
 <div class="cal">${cal}</div>
 <p class="key"><span><i class="f"></i>기록한 날</span><span><i></i>출근하는 주말</span><span><i class="o"></i>휴가</span></p>
+<p class="hols">${HOL[y]?[...Array(last-first+1)].map((_,i)=>first+i).filter(hol).map(n=>`<span><b>${parts(n).d}일</b> ${hol(n)}</span>`).join(''):`${y}년 공휴일은 아직 넣지 않았어요.`}</p>
 <div class="sum"><h2>${m+1}월 추가 근무</h2><strong>${list.length}일, ${tot}시간</strong></div>
 ${all.map(n=>{const r=recs[key(n)];if(r.off)return`<button class="row" data-n="${n}"><b>${parts(n).d}일 ${DAY[dow(n)]}</b><span></span><em style="color:light-dark(#2459b3,#8fb6ff)">휴가</em></button>`;return`<button class="row" data-n="${n}"><b>${parts(n).d}일 ${DAY[dow(n)]}</b><span>${hour(r.start)} ~ ${r.end<r.start?'다음 날 ':''}${hour(r.end)}</span><em>${span(r.start,r.end)}시간</em></button>`}).join('')||'<p class="empty">아직 기록이 없어요. 달력에서 날짜를 눌러주세요.</p>'}
 ${offs?`<p class="note">휴가 ${offs}일은 근무 일수에 넣지 않았어요.</p>`:''}${all.length?`<button class="pill copy" id="copy">${m+1}월 기록 복사하기</button>`:''}
@@ -192,10 +199,10 @@ function changed(){if(!flow){const s=scrollY;draw();scrollTo(0,s)}}
 
 /* ---------- 저장소 ---------- */
 function useLocal(){
-  local=true;let d={};try{d=JSON.parse(localStorage.getItem('overtime-v1'))||{}}catch{}
+  local=true;let d={};try{localStorage.removeItem('overtime-v1');/* 근무 규칙이 바뀌어 이전 기록은 초기화 */d=JSON.parse(localStorage.getItem('overtime-v2'))||{}}catch{}
   d.records??={};const load=()=>{recs={};for(const k in d.records){const r=cleanRec(d.records[k]);if(r&&/^\d{4}-\d\d-\d\d$/.test(k))recs[k]=r}segs=cleanSegs(d.segs)};
   store=async(path,v)=>{const[c,k]=path.split('/'),n=structuredClone(d);if(c==='settings')n.segs=v.segs;else if(v)n.records[k]=v;else delete n.records[k];
-    localStorage.setItem('overtime-v1',JSON.stringify(n));d=n;load();changed()};
+    localStorage.setItem('overtime-v2',JSON.stringify(n));d=n;load();changed()};
   load();ready=true;draw();
 }
 function useDb(db){
@@ -205,7 +212,7 @@ function useDb(db){
   const bad=()=>{clearTimeout(timer);msg('기록을 불러오지 못했어요. 앱을 닫았다가 다시 열어주세요.')};
   store=(path,v)=>v?db.doc(path).set(v):db.doc(path).delete();
   db.collection('records').onSnapshot(s=>{recs={};for(const x of s.docs){const r=cleanRec(x.data());if(r&&/^\d{4}-\d\d-\d\d$/.test(x.id))recs[x.id]=r}if(!s.metadata.fromCache)a=true;ok()},bad);
-  db.doc('settings/rotation').onSnapshot(s=>{if(s.exists)segs=cleanSegs(s.data().segs);if(!s.metadata.fromCache)b=true;ok()},bad);
+  db.doc('settings/rotation').onSnapshot(s=>{if(s.exists)segs=cleanSegs(s.data().segs);else if(!s.metadata.fromCache)segs=[];if(!s.metadata.fromCache)b=true;ok()},bad);
 }
 async function start(d){
   if(d?.flow)flow=d.flow;if(d?.ym)ym=d.ym;
