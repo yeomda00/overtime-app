@@ -18,8 +18,10 @@ P
 ); [ -n "$P" ] && { adb shell input tap $P; return 0; }; sleep 1; done; say "못 찾음: $1 | $(texts 400)"; return 1; }
 adb install -r "$1"; adb shell pm grant $A android.permission.POST_NOTIFICATIONS
 adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent $C
-adb shell am start -W -a android.intent.action.VIEW -d $U -p $C; sleep 12
-tap '오전 6시' 30; sleep 1; tap '저장하기'; sleep 3
+adb shell pm grant $C android.permission.POST_NOTIFICATIONS
+adb shell am start -W -a android.intent.action.VIEW -d $U -p $C; sleep 8
+tap '"No thanks"' 6 && sleep 2
+tap '오전 6시' 20 || exit 1; sleep 1; tap '저장하기'; sleep 3
 tap '30일 ' ; sleep 2; tap '휴가 추가하기'; sleep 3
 say "크롬: $(texts 300)"
 move(){ adb logcat -c; adb shell am start -W -a android.intent.action.VIEW -d $U -p $C >/dev/null; sleep 6; tap '"휴가 옮기기"'; sleep "${1:-5}"
