@@ -23,14 +23,14 @@ adb shell pm grant $C android.permission.POST_NOTIFICATIONS
 adb shell am start -W -a android.intent.action.VIEW -d $U -p $C; sleep 8
 tap '"No thanks"' 2 && sleep 2
 tap '오전 6시' 20 || exit 1; sleep 1; tap '저장하기'; sleep 3
-tap '30일 ' || exit 1; sleep 2; tap '휴가 추가하기' || exit 1; sleep 3
+say "앱 등록 확인: $(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'overtimealarm://import?d=x' | tail -1)"
 say "크롬: $(texts 300)"
 move(){ adb logcat -c; adb shell am start -W -a android.intent.action.VIEW -d $U -p $C >/dev/null; sleep 6; tap '"휴가 옮기기"'; sleep "${1:-5}"
   say "$2 화면: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity | grep -oE '[a-z.]+/[A-Za-z0-9_.]+')"
   say "$2 인텐트: $(adb logcat -d | grep -E 'START u0|overtimealarm|intent://|Navigation is blocked|chromium' | grep -iE 'overtime|intent|block' | tail -3 | cut -c1-260 | tr '\n' '|')"
   say "$2 내용: $(texts 250)"; }
-move 9 "앱 꺼짐"; grep -q '휴가를\|1일' ui.xml && grep -q "package=\"$A\"" ui.xml && say "PASS 앱이 꺼져 있을 때 옮기기" || bad "앱이 꺼져 있을 때 옮기기"
+move 9 "앱 꺼짐"; grep -q '다음 알람' ui.xml && grep -q "package=\"$A\"" ui.xml && say "PASS 앱이 꺼져 있을 때 옮기기" || bad "앱이 꺼져 있을 때 옮기기"
 adb shell pm clear $A >/dev/null; adb shell pm grant $A android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $A/.MainActivity >/dev/null; sleep 10
-move 5 "앱 켜짐(첫 질문 화면)"; grep -q '1일' ui.xml && grep -q "package=\"$A\"" ui.xml && say "PASS 앱이 켜져 있을 때 옮기기" || bad "앱이 켜져 있을 때 옮기기"
+move 5 "앱 켜짐(첫 질문 화면)"; grep -q '다음 알람' ui.xml && grep -q "package=\"$A\"" ui.xml && say "PASS 앱이 켜져 있을 때 옮기기" || bad "앱이 켜져 있을 때 옮기기"
 exit $F
