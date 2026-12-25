@@ -15,19 +15,20 @@ for n in re.findall(r'<node[^>]*>',open('ui.xml',encoding='utf-8').read()):
         x=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1])))
         if x[3]-x[1]>8: print((x[0]+x[2])//2,(x[1]+x[3])//2); break
 P
-); [ -n "$P" ] && { adb shell input tap $P; return 0; }; sleep 1; done; say "못 찾음: $1 | $(texts 400)"; return 1; }
+); [ -n "$P" ] && { adb shell input tap $P; return 0; }; sleep 1; done; say "못 찾음: $1 | $(texts 250)"; return 1; }
+adb shell wm size 1080x2340; adb shell wm density 420; sleep 2
 adb install -r "$1"; adb shell pm grant $A android.permission.POST_NOTIFICATIONS
 adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent $C
 adb shell pm grant $C android.permission.POST_NOTIFICATIONS
 adb shell am start -W -a android.intent.action.VIEW -d $U -p $C; sleep 8
-tap '"No thanks"' 6 && sleep 2
+tap '"No thanks"' 2 && sleep 2
 tap '오전 6시' 20 || exit 1; sleep 1; tap '저장하기'; sleep 3
-tap '30일 ' ; sleep 2; tap '휴가 추가하기'; sleep 3
+tap '30일 ' || exit 1; sleep 2; tap '휴가 추가하기' || exit 1; sleep 3
 say "크롬: $(texts 300)"
 move(){ adb logcat -c; adb shell am start -W -a android.intent.action.VIEW -d $U -p $C >/dev/null; sleep 6; tap '"휴가 옮기기"'; sleep "${1:-5}"
   say "$2 화면: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity | grep -oE '[a-z.]+/[A-Za-z0-9_.]+')"
   say "$2 인텐트: $(adb logcat -d | grep -E 'START u0|overtimealarm|intent://|Navigation is blocked|chromium' | grep -iE 'overtime|intent|block' | tail -3 | cut -c1-260 | tr '\n' '|')"
-  say "$2 내용: $(texts 500)"; }
+  say "$2 내용: $(texts 250)"; }
 move 9 "앱 꺼짐"; grep -q '휴가를\|1일' ui.xml && grep -q "package=\"$A\"" ui.xml && say "PASS 앱이 꺼져 있을 때 옮기기" || bad "앱이 꺼져 있을 때 옮기기"
 adb shell pm clear $A >/dev/null; adb shell pm grant $A android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $A/.MainActivity >/dev/null; sleep 10
