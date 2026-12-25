@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="근무 달력">
-<meta name="ver" content="8b159231fc">
+<meta name="ver" content="ac7829899c">
 <meta name="robots" content="noindex">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#15191f">
@@ -91,6 +91,13 @@ h2{font-size:22px;font-weight:700;margin:0}
 <main id="app"><p class="sub" id="boot" role="status">기록을 불러오는 중이에요.</p></main>
 <div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
 <script>{
+/* 안드로이드 앱(웹뷰)은 휴대폰 글자 크기 설정만큼 글자만 키워 배치가 틀어진다. 커진 비율을 재서 글자 크기를 되돌린다. */
+if(window.AlarmApp)try{
+  const e=document.createElement('span'),x=document.createElement('canvas').getContext('2d');e.textContent='가나다라마바사';e.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;letter-spacing:0;font:400 100px sans-serif';
+  document.body.append(e);x.font='400 100px sans-serif';const z=e.getBoundingClientRect().width/x.measureText(e.textContent).width;e.remove();
+  const fix=rs=>{for(const r of rs){if(r.style?.fontSize)r.style.fontSize=`calc((${r.style.fontSize}) / ${z})`;if(r.cssRules&&!r.style)fix(r.cssRules)}};
+  if(z>.5&&z<4&&Math.abs(z-1)>.02)for(const s of document.styleSheets)if(s.ownerNode.tagName==='STYLE')fix(s.cssRules);
+}catch{}
 const $=s=>document.querySelector(s),app=$('#app'),DAY='월화수목금토일';
 /* 날짜는 모두 '1970년부터 며칠째'인 숫자로 계산한다. */
 const num=(y,m,d)=>Date.UTC(y,m,d)/864e5,today=()=>{const t=new Date();return num(t.getFullYear(),t.getMonth(),t.getDate())};
