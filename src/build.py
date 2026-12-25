@@ -1,5 +1,5 @@
 # index.html(원본)에서 계정 없이 쓰는 설치용 버전을 저장소 맨 위 index.html로 만든다.
-import re,pathlib
+import re,pathlib,hashlib
 d=pathlib.Path(__file__).parent;s=(d/'index.html').read_text()
 def r(a,b):
     global s
@@ -30,5 +30,6 @@ const installHTML=()=>{if(alone())return'';
   return`<span class="inst">홈 화면에 추가하면 앱처럼 쓸 수 있어요. <span class="how">${how}</span><button class="main" id="inst">홈 화면에 추가하기</button></span>`};
 
 let recs={}""")
-r('}</script></body>',"navigator.storage?.persist?.().catch(()=>{});\nnavigator.serviceWorker?.register('sw.js').catch(()=>{});\n}</script></body>")
+r('}</script></body>',"navigator.storage?.persist?.().catch(()=>{});\nnavigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{});\n/* 앱을 열거나 다시 볼 때 새 버전이 있으면 스스로 바꾼다. 시간을 고르는 중이면 다음번에. */\nconst VER=document.querySelector('meta[name=ver]').content,fresh=async()=>{try{\n  const t=await(await fetch('./',{cache:'no-store'})).text(),v=t.match(/name=\"ver\" content=\"(\\w+)\"/)?.[1];\n  if(v&&v!==VER&&(!flow||flow.type==='set')&&sessionStorage.getItem('tried')!==v){sessionStorage.setItem('tried',v);location.reload()}}catch{}};\nfresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});\n}</script></body>")
+s=s.replace('<meta name="robots"',f'<meta name="ver" content="{hashlib.sha1(s.encode()).hexdigest()[:10]}">\n<meta name="robots"',1)
 (d.parent/'index.html').write_text(s)

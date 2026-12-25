@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="추가 근무">
+<meta name="ver" content="f0dd55daa1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#15191f">
@@ -249,5 +250,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)changed()}
 window.claude?.hot?.snapshot?.(()=>({flow,ym}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 navigator.storage?.persist?.().catch(()=>{});
-navigator.serviceWorker?.register('sw.js').catch(()=>{});
+navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+/* 앱을 열거나 다시 볼 때 새 버전이 있으면 스스로 바꾼다. 시간을 고르는 중이면 다음번에. */
+const VER=document.querySelector('meta[name=ver]').content,fresh=async()=>{try{
+  const t=await(await fetch('./',{cache:'no-store'})).text(),v=t.match(/name="ver" content="(\w+)"/)?.[1];
+  if(v&&v!==VER&&(!flow||flow.type==='set')&&sessionStorage.getItem('tried')!==v){sessionStorage.setItem('tried',v);location.reload()}}catch{}};
+fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 }</script></body></html>
