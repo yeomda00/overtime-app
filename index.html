@@ -47,6 +47,7 @@ h2{font-size:22px;font-weight:700;margin:0}
 .del{color:var(--red);font-weight:600;margin:18px auto 0;padding:0 20px;display:block}
 /* 첫 화면 */
 .hd{display:flex;align-items:center;gap:8px;margin-bottom:22px}.hd b{font-size:18px;margin-right:auto}
+.inst{display:block;margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:16px}.inst .main{display:none;margin-top:12px;min-height:52px;font-size:18px}.inst a.main,.can .inst a.main{display:grid;place-items:center;text-decoration:none}.can .inst .main{display:block}.can .inst .how{display:none}
 .pill{border:1.5px solid var(--line);border-radius:22px;padding:0 16px;font-size:16px;font-weight:600}
 .mon{display:flex;align-items:center;justify-content:space-between;margin:34px -8px 8px}
 .mon button{width:48px;height:48px;display:grid;place-items:center}.mon button:disabled{opacity:.25}
@@ -86,6 +87,16 @@ const hour=h=>(h<12?'오전 ':'오후 ')+(h%12||12)+'시',span=(s,e)=>(e-s+24)%2
 const md=n=>{const p=parts(n);return p.m+1+'월 '+p.d+'일'},full=n=>md(n)+' '+DAY[dow(n)]+'요일';
 const ARW=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`,L=ARW('M15 4l-8 8 8 8'),R=ARW('M9 4l8 8-8 8');
 const STAR='<svg class="star" viewBox="0 0 36 46" aria-hidden="true"><defs><linearGradient id="sg" x1="1" x2="0" y2="1"><stop offset=".35" stop-color="#14bd7b"/><stop offset="1" stop-color="#066b45"/></linearGradient></defs><path fill="url(#sg)" d="M18 1c2 0 3 10 6 13s11 2 11 4-8 1-11 4-4 13-6 13-3-10-6-13-11-2-11-4 8-1 11-4 4-13 6-13z"/><ellipse cx="18" cy="43" rx="11" ry="1.6" fill="#8886"/></svg>';
+
+const UA=navigator.userAgent,ANDROID=/Android/i.test(UA),INAPP=/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(UA),alone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;document.documentElement.classList.add('can')});
+addEventListener('appinstalled',()=>{ask=null;document.documentElement.classList.remove('can');toast('설치했어요. 이제 홈 화면의 아이콘으로 열어주세요.')});
+document.addEventListener('click',async e=>{if(e.target.id!=='inst'||!ask)return;const a=ask;ask=null;document.documentElement.classList.remove('can');try{await a.prompt()}catch{}});
+const installHTML=()=>{if(alone())return'';
+  if(INAPP)return`<span class="inst">지금은 다른 앱 안에서 열려 있어서 설치할 수 없어요. ${ANDROID?`Chrome에서 열어주세요.<a class="main" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">Chrome에서 열기</a>`:'Safari에서 이 주소를 열어주세요.'}</span>`;
+  const how=!ANDROID?'공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고른 뒤, 새로 생긴 아이콘으로 열어서 시작해 주세요.':/SamsungBrowser/i.test(UA)?'아래쪽 메뉴(≡)에서 <b>현재 페이지 추가</b>, <b>홈 화면</b>을 차례로 눌러주세요.':'메뉴(⋮)에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러주세요.';
+  return`<span class="inst">홈 화면에 추가하면 앱처럼 쓸 수 있어요. <span class="how">${how}</span><button class="main" id="inst">홈 화면에 추가하기</button></span>`};
 
 let recs={},segs=[],store,flow=null,ym=null,local=false,ready=false;
 /* segs: 순환 기준 목록 {from:월요일, start:6|8, day:5(토)|6(일)}. 바꿔도 지난 주의 기준은 남는다. */
@@ -146,7 +157,7 @@ function wheel(h,change){
 }
 function drawFlow(){
   const f=flow,set=f.type==='set',mon=monday(today());let h,sub='',body,next=f.step?'저장하기':'다음';
-  if(set&&!f.step){h='이번 주는<br>몇 시에 출근하세요?';sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`+(segs.length||matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':'<br><b>먼저 이 페이지를 홈 화면에 추가하고, 거기서 열어 시작해 주세요.</b>');
+  if(set&&!f.step){h='이번 주는<br>몇 시에 출근하세요?';sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`+(segs.length?'':installHTML());
     body=[6,8].map(x=>`<button data-v="${x}" aria-pressed="${f.start===x}">${hour(x)}</button>`).join('')}
   else if(set){h='이번 주말은<br>언제 출근하세요?';sub='다음 주부터는 자동으로 번갈아 표시돼요.';
     body=[5,6].map(x=>`<button data-v="${x}" aria-pressed="${f.day===x}">${DAY[x]}요일<span>${md(mon+x)}</span></button>`).join('')}
@@ -185,6 +196,7 @@ ${STAR}<h1>이번 주는 ${hour(now.start)},<br>${DAY[now.day]}요일${isOff(t,n
 ${all.map(n=>{const r=recs[key(n)];if(r.off)return`<button class="row" data-n="${n}"><b>${parts(n).d}일 ${DAY[dow(n)]}</b><span></span><em style="color:light-dark(#2459b3,#8fb6ff)">휴가</em></button>`;return`<button class="row" data-n="${n}"><b>${parts(n).d}일 ${DAY[dow(n)]}</b><span>${hour(r.start)} ~ ${r.end<r.start?'다음 날 ':''}${hour(r.end)}</span><em>${span(r.start,r.end)}시간</em></button>`}).join('')||'<p class="empty">아직 기록이 없어요. 달력에서 날짜를 눌러주세요.</p>'}
 ${offs?`<p class="note">휴가 ${offs}일은 근무 일수에 넣지 않았어요.</p>`:''}${all.length?`<button class="pill copy" id="copy">${m+1}월 기록 복사하기</button>`:''}
 ${local?'<p class="note">기록은 이 기기의 이 브라우저에만 저장돼요.</p>':''}
+${installHTML()}
 <div class="foot"><button class="main" id="add">${recs[key(t)]?.off?'오늘 휴가 고치기':recs[key(t)]?'오늘 기록 고치기':'오늘 근무 기록하기'}</button></div>`;
   app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const n=+b.dataset.n,x=recs[key(n)];b.className==='row'&&!x.off?openRec(n):openPick(n)});
   const go=d=>{const q=parts(num(y,m+d,1));ym=[q.y,q.m];const s=scrollY;drawHome();scrollTo(0,s);$(d<0?'#prev':'#nxt').focus({preventScroll:true})};

@@ -15,6 +15,20 @@ r('<meta name="apple-mobile-web-app-capable" content="yes">','''<meta name="appl
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">''')
 r('<claude-share></claude-share>','')
-r("sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`;","sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`+(segs.length||matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':'<br><b>먼저 이 페이지를 홈 화면에 추가하고, 거기서 열어 시작해 주세요.</b>');")
+r("sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`;","sub=`${md(mon)} 월요일 ~ ${md(mon+6)} 일요일`+(segs.length?'':installHTML());")
+r("<div class=\"foot\"><button class=\"main\" id=\"add\">","${installHTML()}\n<div class=\"foot\"><button class=\"main\" id=\"add\">")
+r(".pill{",".inst{display:block;margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:16px}.inst .main{display:none;margin-top:12px;min-height:52px;font-size:18px}.inst a.main,.can .inst a.main{display:grid;place-items:center;text-decoration:none}.can .inst .main{display:block}.can .inst .how{display:none}\n.pill{")
+# 설치 안내: 크롬이 설치를 허용하면 버튼, 카톡 같은 앱 안의 브라우저면 크롬으로 여는 버튼, 아니면 메뉴 설명.
+r("let recs={}",r"""const UA=navigator.userAgent,ANDROID=/Android/i.test(UA),INAPP=/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(UA),alone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;document.documentElement.classList.add('can')});
+addEventListener('appinstalled',()=>{ask=null;document.documentElement.classList.remove('can');toast('설치했어요. 이제 홈 화면의 아이콘으로 열어주세요.')});
+document.addEventListener('click',async e=>{if(e.target.id!=='inst'||!ask)return;const a=ask;ask=null;document.documentElement.classList.remove('can');try{await a.prompt()}catch{}});
+const installHTML=()=>{if(alone())return'';
+  if(INAPP)return`<span class="inst">지금은 다른 앱 안에서 열려 있어서 설치할 수 없어요. ${ANDROID?`Chrome에서 열어주세요.<a class="main" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">Chrome에서 열기</a>`:'Safari에서 이 주소를 열어주세요.'}</span>`;
+  const how=!ANDROID?'공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고른 뒤, 새로 생긴 아이콘으로 열어서 시작해 주세요.':/SamsungBrowser/i.test(UA)?'아래쪽 메뉴(≡)에서 <b>현재 페이지 추가</b>, <b>홈 화면</b>을 차례로 눌러주세요.':'메뉴(⋮)에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러주세요.';
+  return`<span class="inst">홈 화면에 추가하면 앱처럼 쓸 수 있어요. <span class="how">${how}</span><button class="main" id="inst">홈 화면에 추가하기</button></span>`};
+
+let recs={}""")
 r('}</script></body>',"navigator.storage?.persist?.().catch(()=>{});\nnavigator.serviceWorker?.register('sw.js').catch(()=>{});\n}</script></body>")
 (d.parent/'index.html').write_text(s)
