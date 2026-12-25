@@ -6,6 +6,7 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url),font=u.host==='cdn.jsdelivr.net';
   if(!font&&u.origin!==location.origin)return;
+  if(u.pathname.endsWith('.apk'))return;
   const net=async()=>{const r=await(font?fetch(e.request):fetch(e.request,{cache:'no-store'}));/* GitHub Pages의 10분 보관을 건너뛴다 */if(r.ok||r.type==='opaque'){const c=await caches.open(C);await c.put(e.request,r.clone())}return r};
   e.respondWith((async()=>{
     const hit=await caches.match(e.request,{ignoreSearch:!font});
